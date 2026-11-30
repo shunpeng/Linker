@@ -1,0 +1,15 @@
+{
+  "Linker": {
+    "UserName": "linker",
+    "PassWord": "linker1234",
+    "Servers": [
+      "http://linker-1:8848",
+      "http://linker-2:8848",
+      "http://linker-3:8848"
+    ],
+    "Configs": [
+      "platform-service-config",
+      "user_service-config"
+    ]
+  }
+}

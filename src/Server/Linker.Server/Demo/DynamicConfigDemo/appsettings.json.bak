@@ -1,0 +1,19 @@
+{
+  "App": {
+    "ServerName": "${App:ServerName:user-server}",
+    "ServerPort": "${App:ServerPort:7080}"
+  },
+  "Redis": {
+    "Host": "${Redis:Host:localhost:6379}"
+  }
+}
+
+{
+  "App": {
+    "ServerName": "user-server-01",
+    "ServerPort": 7090
+  },
+  "Redis": {
+    "Host": "redis-internal:6379"
+  }
+}

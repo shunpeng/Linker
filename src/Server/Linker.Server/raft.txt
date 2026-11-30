@@ -1,0 +1,72 @@
+cd C:\dev\Linker
+
+在第一个 PowerShell：
+
+dotnet run --project ".\src\Server\Linker.Server\Linker.Server.csproj" -- `
+  --Kestrel:Endpoints:Http:Url=http://0.0.0.0:5001 `
+  --Linker:Cluster:Mode=primary `
+  --Linker:Cluster:Role=leader `
+  --Linker:Cluster:Address=127.0.0.1 `
+  --Linker:Cluster:Port=5001 `
+  --Linker:Cluster:PublicEndpoint=http://127.0.0.1:5001 `
+  --Linker:Cluster:DataDirectory=data/raft/node-5001 `
+  --Linker:Cluster:Bootstrap=true
+
+
+
+  在第二个 PowerShell：
+  dotnet run --project ".\src\Server\Linker.Server\Linker.Server.csproj" -- `
+  --Kestrel:Endpoints:Http:Url=http://0.0.0.0:5002 `
+  --Linker:Cluster:Mode=secondary `
+  --Linker:Cluster:Role=follower `
+  --Linker:Cluster:Address=127.0.0.1 `
+  --Linker:Cluster:Port=5002 `
+  --Linker:Cluster:LeaderAddress=http://127.0.0.1:5001 `
+  --Linker:Cluster:PublicEndpoint=http://127.0.0.1:5002 `
+  --Linker:Cluster:DataDirectory=data/raft/node-5002 `
+  --Linker:Cluster:Bootstrap=false
+
+
+  让 Leader 加入节点
+
+  $body = @{
+    memberEndpoint = "http://127.0.0.1:5002"
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Uri "http://127.0.0.1:5001/api/cluster/members" `
+  -Method Post `
+  -ContentType "application/json" `
+  -Body $body
+
+
+
+  移除节点：
+  Invoke-RestMethod `
+  -Uri "http://127.0.0.1:5001/api/cluster/members" `
+  -Method Delete `
+  -ContentType "application/json" `
+  -Body $body
+
+
+
+  环境变量方式
+$env:Linker__Cluster__Mode="secondary"
+$env:Linker__Cluster__Role="follower"
+$env:Linker__Cluster__Address="127.0.0.1"
+$env:Linker__Cluster__Port="5002"
+$env:Linker__Cluster__PublicEndpoint="http://127.0.0.1:5002"
+$env:Linker__Cluster__LeaderAddress="http://127.0.0.1:5001"
+$env:Linker__Cluster__Bootstrap="false"
+$env:Linker__Cluster__DataDirectory="data/raft/node-5002"
+
+dotnet run --project ".\src\Server\Linker.Server\Linker.Server.csproj" -- --Kestrel:Endpoints:Http:Url=http://0.0.0.0:5002
+
+
+
+
+# 1. 停止所有 Linker.Server 实例
+Get-Process Linker.Server -ErrorAction SilentlyContinue | Stop-Process -Force
+
+# 2. 确认 5001 已释放
+Get-NetTCPConnection -LocalPort 5001 -State Listen -ErrorAction SilentlyContinue

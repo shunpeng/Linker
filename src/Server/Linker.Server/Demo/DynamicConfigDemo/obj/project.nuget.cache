@@ -1,0 +1,52 @@
+{
+  "version": 2,
+  "dgSpecHash": "EIho3Gv6yk8=",
+  "success": true,
+  "projectFilePath": "C:\\dev\\DynamicConfigDemo\\DynamicConfigDemo.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\kpgc984\\.nuget\\packages\\microsoft.aspnetcore.openapi\\10.0.12\\microsoft.aspnetcore.openapi.10.0.12.nupkg.sha512",
+    "C:\\Users\\kpgc984\\.nuget\\packages\\microsoft.extensions.configuration.json\\10.0.12\\microsoft.extensions.configuration.json.10.0.12.nupkg.sha512",
+    "C:\\Users\\kpgc984\\.nuget\\packages\\microsoft.extensions.hosting\\10.0.12\\microsoft.extensions.hosting.10.0.12.nupkg.sha512",
+    "C:\\Users\\kpgc984\\.nuget\\packages\\microsoft.extensions.options.configurationextensions\\10.0.12\\microsoft.extensions.options.configurationextensions.10.0.12.nupkg.sha512",
+    "C:\\Users\\kpgc984\\.nuget\\packages\\microsoft.openapi\\2.12.0\\microsoft.openapi.2.12.0.nupkg.sha512",
+    "C:\\Users\\kpgc984\\.nuget\\packages\\scalar.aspnetcore\\2.17.7\\scalar.aspnetcore.2.17.7.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1510",
+      "level": "Warning",
+      "message": "PackageReference Microsoft.Extensions.Configuration.Json 将不会删除。请考虑从依赖项中移除此包，因为可能不需要它。",
+      "projectPath": "C:\\dev\\DynamicConfigDemo\\DynamicConfigDemo.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\dev\\DynamicConfigDemo\\DynamicConfigDemo.csproj",
+      "libraryId": "Microsoft.Extensions.Configuration.Json",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1510",
+      "level": "Warning",
+      "message": "PackageReference Microsoft.Extensions.Hosting 将不会删除。请考虑从依赖项中移除此包，因为可能不需要它。",
+      "projectPath": "C:\\dev\\DynamicConfigDemo\\DynamicConfigDemo.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\dev\\DynamicConfigDemo\\DynamicConfigDemo.csproj",
+      "libraryId": "Microsoft.Extensions.Hosting",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1510",
+      "level": "Warning",
+      "message": "PackageReference Microsoft.Extensions.Options.ConfigurationExtensions 将不会删除。请考虑从依赖项中移除此包，因为可能不需要它。",
+      "projectPath": "C:\\dev\\DynamicConfigDemo\\DynamicConfigDemo.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\dev\\DynamicConfigDemo\\DynamicConfigDemo.csproj",
+      "libraryId": "Microsoft.Extensions.Options.ConfigurationExtensions",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
+}
