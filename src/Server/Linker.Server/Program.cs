@@ -60,11 +60,12 @@ RaftClusterConfiguration.UseStateMachine<LinkerRaftStateMachine>(builder.Service
     Location = raftDataDirectory
 });
 RaftClusterConfiguration.ConfigureCluster<LinkerClusterMemberLifetime>(builder.Services);
-var memberConfigFile = Path.Combine(Path.GetDirectoryName(raftDataDirectory) ?? Directory.GetCurrentDirectory(), "cluster-config.bin");
+var memberConfigFile = Path.Combine(raftDataDirectory, "cluster-config.bin");
 RaftClusterConfiguration.UsePersistentConfigurationStorage(builder.Services, memberConfigFile);
 builder.Services.AddSingleton(new DirectoryInfo(raftDataDirectory));
 
 var app = builder.Build();
+app.UseConsensusProtocolHandler();
 
 // ==================================================
 // 应用启动

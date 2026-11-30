@@ -1,5 +1,6 @@
 using DotNext.Net.Cluster.Consensus.Raft;
 using DotNext.Net.Cluster.Consensus.Raft.Http;
+using System.Net.Http.Json;
 
 namespace Linker.Server.Services;
 
@@ -13,17 +14,24 @@ public sealed class ServerLifecycleService : IHostedService, IDisposable
     private Task? _heartbeatTask;
     private readonly IRaftHttpCluster _raftCluster;
     private readonly ClusterRegistry _clusterRegistry;
+    private readonly ClusterStartupOptions _startup;
+    private readonly ILogger<ServerLifecycleService> _logger;
+    private Task? _postStartTask;
 
     public ServerLifecycleService(
         SystemInitializationService systemInitializationService,
         IHostApplicationLifetime applicationLifetime,
         IRaftHttpCluster raftCluster,
-        ClusterRegistry clusterRegistry)
+        ClusterRegistry clusterRegistry,
+        ClusterStartupOptions startup,
+        ILogger<ServerLifecycleService> logger)
     {
         _systemInitializationService = systemInitializationService;
         _applicationLifetime = applicationLifetime;
         _raftCluster = raftCluster;
         _clusterRegistry = clusterRegistry;
+        _startup = startup;
+        _logger = logger;
         _timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
     }
 
@@ -32,7 +40,8 @@ public sealed class ServerLifecycleService : IHostedService, IDisposable
         await _systemInitializationService.MarkAllServiceRegistrationsOfflineAsync();
         await _systemInitializationService.MarkRuntimeStatusAsync("offline", Environment.ProcessId.ToString());
         await _systemInitializationService.MarkRuntimeStatusAsync("running", Environment.ProcessId.ToString());
-        await SyncClusterRoleAsync();
+        _applicationLifetime.ApplicationStarted.Register(() =>
+            _postStartTask = InitializeClusterAfterStartAsync(_cancellation.Token));
         _heartbeatTask = RunHeartbeatAsync(_cancellation.Token);
     }
 
@@ -44,6 +53,54 @@ public sealed class ServerLifecycleService : IHostedService, IDisposable
         if (_heartbeatTask is not null)
         {
             try { await _heartbeatTask.WaitAsync(cancellationToken); } catch (OperationCanceledException) { }
+        }
+        if (_postStartTask is not null)
+        {
+            try { await _postStartTask.WaitAsync(cancellationToken); } catch (OperationCanceledException) { }
+        }
+    }
+
+    private async Task InitializeClusterAfterStartAsync(CancellationToken cancellationToken)
+    {
+        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        var isFollower = string.Equals(_startup.Mode, "secondary", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(_startup.Role, "follower", StringComparison.OrdinalIgnoreCase);
+        Uri? joinUri = null;
+        if (isFollower && Uri.TryCreate(_startup.LeaderAddress, UriKind.Absolute, out var leaderUri))
+        {
+            joinUri = new Uri(leaderUri, "/api/raft/members");
+        }
+
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                if (joinUri is not null)
+                {
+                    using var response = await httpClient.PostAsJsonAsync(
+                        joinUri,
+                        new { memberEndpoint = _startup.PublicEndpoint },
+                        cancellationToken);
+                    response.EnsureSuccessStatusCode();
+                    _logger.LogInformation("Requested Raft membership for {MemberEndpoint} via {LeaderEndpoint}",
+                        _startup.PublicEndpoint, joinUri);
+                }
+
+                await _raftCluster.WaitForLeaderAsync(TimeSpan.FromSeconds(10), cancellationToken);
+                await SyncClusterRoleAsync();
+                return;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception,
+                    "Raft startup is not ready; will retry membership/election check for {PublicEndpoint}",
+                    _startup.PublicEndpoint);
+                await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
+            }
         }
     }
 

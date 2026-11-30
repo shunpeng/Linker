@@ -1,4 +1,4 @@
-cd C:\dev\Linker
+cd D:\zsp\linker
 
 在第一个 PowerShell：
 
@@ -26,24 +26,47 @@ dotnet run --project ".\src\Server\Linker.Server\Linker.Server.csproj" -- `
   --Linker:Cluster:DataDirectory=data/raft/node-5002 `
   --Linker:Cluster:Bootstrap=false
 
+  在第三个 PowerShell：
+  dotnet run --project ".\src\Server\Linker.Server\Linker.Server.csproj" -- `
+  --Kestrel:Endpoints:Http:Url=http://0.0.0.0:5003 `
+  --Linker:Cluster:Mode=secondary `
+  --Linker:Cluster:Role=follower `
+  --Linker:Cluster:Address=127.0.0.1 `
+  --Linker:Cluster:Port=5003 `
+  --Linker:Cluster:LeaderAddress=http://127.0.0.1:5001 `
+  --Linker:Cluster:PublicEndpoint=http://127.0.0.1:5003 `
+  --Linker:Cluster:DataDirectory=data/raft/node-5003 `
+  --Linker:Cluster:Bootstrap=false
 
-  让 Leader 加入节点
 
-  $body = @{
-    memberEndpoint = "http://127.0.0.1:5002"
-} | ConvertTo-Json
+  LeaderAddress 会在 Follower 的 HTTP 服务启动后触发自动入群；Leader 尚未选出或同时加入冲突时，节点会每 5 秒重试。Role=leader 只是启动配置，不会强制 Raft 将该节点选为 Leader；是否为 Leader 以 Raft 选举结果为准。查看实际成员和角色：
 
+  Invoke-RestMethod -Uri "http://127.0.0.1:5001/api/raft/status"
+
+  自动加入失败时，可在任意一个 PowerShell 中手动重试：
+
+$node5002 = @{ memberEndpoint = "http://127.0.0.1:5002" } | ConvertTo-Json
 Invoke-RestMethod `
-  -Uri "http://127.0.0.1:5001/api/cluster/members" `
+  -Uri "http://127.0.0.1:5001/api/raft/members" `
   -Method Post `
   -ContentType "application/json" `
-  -Body $body
+  -Body $node5002
+
+$node5003 = @{ memberEndpoint = "http://127.0.0.1:5003" } | ConvertTo-Json
+Invoke-RestMethod `
+  -Uri "http://127.0.0.1:5001/api/raft/members" `
+  -Method Post `
+  -ContentType "application/json" `
+  -Body $node5003
+
+  查询实际 Raft 成员（应看到 5001、5002、5003）：
+  Invoke-RestMethod -Uri "http://127.0.0.1:5001/api/raft/status"
 
 
 
   移除节点：
   Invoke-RestMethod `
-  -Uri "http://127.0.0.1:5001/api/cluster/members" `
+    -Uri "http://127.0.0.1:5001/api/raft/members" `
   -Method Delete `
   -ContentType "application/json" `
   -Body $body

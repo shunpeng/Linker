@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Linker.Server")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+af94c9686c705e39d85b6d2f40c7d224ee60f4e0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a62174efbeb8102008d089d9ec61a68068f0254b")]
 [assembly: System.Reflection.AssemblyProductAttribute("Linker.Server")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Linker.Server")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
